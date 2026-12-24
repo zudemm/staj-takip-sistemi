@@ -122,4 +122,57 @@ router.delete('/:id', authenticateToken, authorizeRoles('admin'), async (req, re
   }
 });
 
+// POST /api/internships/custom (authenticateToken ile)
+router.post('/custom', authenticateToken, async (req, res, next) => {
+  try {
+    const companyName = String(req.body.company_name || '').trim();
+    const title = String(req.body.title || '').trim();
+    const location = String(req.body.location || 'Belirtilmedi').trim();
+    const sector = String(req.body.sector || 'Genel').trim();
+    const city = String(req.body.city || location).trim();
+    const description = String(req.body.description || `${companyName} - ${title}`).trim();
+    const deadline = req.body.deadline || '2026-12-31';
+
+    if (!companyName || !title) {
+      return res.status(400).json({ message: 'Firma adı ve ilan başlığı zorunludur.' });
+    }
+
+    // 1. Firma var mı? (büyük/küçük harf ve boşluk duyarsız)
+    const [existingCompanies] = await pool.query(
+      'SELECT id FROM companies WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1',
+      [companyName]
+    );
+
+    let companyId;
+    if (existingCompanies.length > 0) {
+      companyId = existingCompanies[0].id;
+    } else {
+      const [companyResult] = await pool.query(
+        'INSERT INTO companies (name, sector, city, website) VALUES (?, ?, ?, ?)',
+        [companyName, sector, city, null]
+      );
+      companyId = companyResult.insertId;
+    }
+
+    // 2. FK ile ilanı oluştur (deadline NOT NULL kısıtı için varsayılan tarih)
+    const [internshipResult] = await pool.query(
+      `INSERT INTO internships (company_id, title, description, location, deadline, created_by)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [companyId, title, description, location, deadline, req.user.id]
+    );
+
+    const [rows] = await pool.query(
+      `SELECT i.*, c.name AS company_name
+       FROM internships i
+       JOIN companies c ON c.id = i.company_id
+       WHERE i.id = ?`,
+      [internshipResult.insertId]
+    );
+
+    return res.status(201).json({ internship: rows[0] });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 module.exports = router;

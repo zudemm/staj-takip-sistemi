@@ -28,7 +28,7 @@
       --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -282,6 +282,19 @@
             </div>
             <button id="logoutBtn" type="button" class="secondary">Çıkış</button>
           </div>
+        </section>
+
+        <section class="card" aria-label="Yeni Firma ve İlan Ekle">
+          <div class="card-header">
+            <h2>Yeni Firma &amp; İlan Ekle</h2>
+          </div>
+          <div class="row">
+            <input id="customCompanyName" type="text" placeholder="Firma adı (ör. Aliexpress)" style="flex:1.2; min-width:180px" />
+            <input id="customTitle" type="text" placeholder="İlan başlığı (ör. Yazılım Stajı)" style="flex:1.2; min-width:190px" />
+            <input id="customLocation" type="text" placeholder="Konum / Şehir (opsiyonel)" style="flex:1; min-width:160px" />
+            <button id="addCustomInternshipBtn" type="button">İlan Ekle</button>
+          </div>
+          <div id="customInternshipMsg" class="msg" role="status" aria-live="polite"></div>
         </section>
 
         <section class="card" aria-label="Yeni Başvuru Ekle">

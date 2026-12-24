@@ -59,6 +59,12 @@ async function loadInternships() {
   }
 }
 
+function statusBadge(status) {
+  const raw = String(status ?? '').trim();
+  const key = raw.toLowerCase().replace(/[^a-zğüşıöç0-9_-]/gi, '');
+  return `<span class="badge ${key}">${raw}</span>`;
+}
+
 async function loadApplications() {
   el('appMsg').textContent = '';
   el('appMsg').classList.remove('err');
@@ -75,7 +81,7 @@ async function loadApplications() {
         <td>${r.id ?? ''}</td>
         <td>${r.company_name ?? ''}</td>
         <td>${r.internship_title ?? r.internship_id ?? ''}</td>
-        <td>${r.status ?? ''}</td>
+        <td>${r.status ? statusBadge(r.status) : ''}</td>
         <td>${r.notes ?? ''}</td>
       </tr>
     `).join('') || '<tr><td colspan="5">Henüz başvuru yok.</td></tr>';
@@ -98,6 +104,58 @@ el('registerBtn')?.addEventListener('click', () => authRequest('/auth/register',
 
 el('logoutBtn')?.addEventListener('click', () => setAuthState(null));
 el('refreshBtn')?.addEventListener('click', () => { loadInternships(); loadApplications(); });
+
+el('addCustomInternshipBtn')?.addEventListener('click', async () => {
+  const msgEl = el('customInternshipMsg');
+  if (msgEl) {
+    msgEl.textContent = '';
+    msgEl.classList.remove('err');
+  }
+
+  const company_name = el('customCompanyName')?.value.trim() || '';
+  const title = el('customTitle')?.value.trim() || '';
+  const location = el('customLocation')?.value.trim() || 'Belirtilmedi';
+
+  if (!company_name || !title) {
+    if (msgEl) {
+      msgEl.textContent = 'Firma adı ve ilan başlığı zorunludur.';
+      msgEl.classList.add('err');
+    }
+    return;
+  }
+
+  try {
+    const token = getToken();
+    const res = await fetch(API + '/internships/custom', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
+      body: JSON.stringify({ company_name, title, location }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || data.error || `HTTP ${res.status}`);
+    }
+
+    if (msgEl) msgEl.textContent = `"${company_name} — ${title}" eklendi.`;
+    el('customCompanyName').value = '';
+    el('customTitle').value = '';
+    el('customLocation').value = '';
+
+    await loadInternships();
+    if (data.internship?.id && el('internshipSelect')) {
+      el('internshipSelect').value = String(data.internship.id);
+    }
+  } catch (e) {
+    if (msgEl) {
+      msgEl.textContent = e.message || 'Bir hata oluştu.';
+      msgEl.classList.add('err');
+    }
+  }
+});
 
 el('addAppBtn')?.addEventListener('click', async () => {
   el('appMsg').textContent = '';
